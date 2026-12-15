@@ -1,0 +1,16 @@
+# secrets
+.env
+
+# virtual environment
+.venv/
+
+# python junk
+__pycache__/
+*.pyc
+
+# big generated files (we can rebuild these)
+data/index/
+
+# editor / OS
+.vscode/
+.DS_Store
