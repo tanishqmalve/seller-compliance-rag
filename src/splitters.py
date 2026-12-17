@@ -71,6 +71,8 @@ def split_numbered(pages, first=32, last=36):
 
 CAND_RE = re.compile(r"^[ \t]*(\d+)\.[ \t]*(?=[A-Za-z(])", re.MULTILINE)
 
+HEAD_RE = re.compile(r"^[ \t]*FAQs?\b", re.MULTILINE)
+
 def split_table(pages, first=1, last=31):
     text, starts = "", []
     for p in pages:
@@ -87,20 +89,23 @@ def split_table(pages, first=1, last=31):
                 break
         return pg
 
+    head_pos = [h.start() for h in HEAD_RE.finditer(text)]
     cands = list(CAND_RE.finditer(text))
     accepted, rejected = [], []
-    expected, section = 1, 1
+    expected, section, prev_pos = 1, 1, 0
     for i, m in enumerate(cands):
         n = int(m.group(1))
         seg_end = cands[i + 1].start() if i + 1 < len(cands) else len(text)
         has_q = "?" in text[m.start():seg_end]
-        if has_q and n == expected:
+        pending = any(prev_pos <= h < m.start() for h in head_pos)
+        prev_pos = m.start()
+        if has_q and expected <= n <= expected + 2:
             accepted.append((m, section))
-            expected += 1
-        elif has_q and n == 1 and expected > 1:
+            expected = n + 1
+        elif has_q and (pending or (n == 1 and expected > 1)):
             section += 1
             accepted.append((m, section))
-            expected = 2
+            expected = n + 1
         else:
             rejected.append((n, page_of(m.start()), text[m.start():m.start() + 40]))
 
@@ -115,7 +120,6 @@ def split_table(pages, first=1, last=31):
             "text": text[m.start():end].strip(),
         })
     return out, rejected
-
 if __name__ == "__main__":
     pages = load_pages(Path("data/raw_pdfs/gst_57th-council-faq_2026-10-08.pdf"))
     chunks = split_marked(pages)
