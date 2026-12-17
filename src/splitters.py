@@ -69,7 +69,52 @@ def split_numbered(pages, first=32, last=36):
         })
     return out, rejected
 
+CAND_RE = re.compile(r"^[ \t]*(\d+)\.[ \t]*(?=[A-Za-z(])", re.MULTILINE)
 
+def split_table(pages, first=1, last=31):
+    text, starts = "", []
+    for p in pages:
+        if first <= p["page"] <= last:
+            starts.append((len(text), p["page"]))
+            text += p["text"] + "\n"
+
+    def page_of(pos):
+        pg = starts[0][1]
+        for off, page in starts:
+            if off <= pos:
+                pg = page
+            else:
+                break
+        return pg
+
+    cands = list(CAND_RE.finditer(text))
+    accepted, rejected = [], []
+    expected, section = 1, 1
+    for i, m in enumerate(cands):
+        n = int(m.group(1))
+        seg_end = cands[i + 1].start() if i + 1 < len(cands) else len(text)
+        has_q = "?" in text[m.start():seg_end]
+        if has_q and n == expected:
+            accepted.append((m, section))
+            expected += 1
+        elif has_q and n == 1 and expected > 1:
+            section += 1
+            accepted.append((m, section))
+            expected = 2
+        else:
+            rejected.append((n, page_of(m.start()), text[m.start():m.start() + 40]))
+
+    out = []
+    for i, (m, sec) in enumerate(accepted):
+        end = accepted[i + 1][0].start() if i + 1 < len(accepted) else len(text)
+        out.append({
+            "section": sec,
+            "q_no": int(m.group(1)),
+            "start_page": page_of(m.start()),
+            "end_page": page_of(end - 1),
+            "text": text[m.start():end].strip(),
+        })
+    return out, rejected
 
 if __name__ == "__main__":
     pages = load_pages(Path("data/raw_pdfs/gst_57th-council-faq_2026-10-08.pdf"))
