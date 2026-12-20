@@ -1,7 +1,29 @@
 """Single place for every setting. Change a value here, nowhere else."""
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_env_file() -> None:
+    """Read ROOT/.env (KEY=VALUE lines) into os.environ without overriding existing values.
+    The key is accepted as GEMINI_API_KEY or GOOGLE_API_KEY and exposed as GEMINI_API_KEY."""
+    env_path = ROOT / ".env"
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            name, value = line.split("=", 1)
+            name = name.strip().removeprefix("export ").strip()
+            value = value.strip().strip('"').strip("'")
+            if name and value:
+                os.environ.setdefault(name, value)
+    if not os.environ.get("GEMINI_API_KEY") and os.environ.get("GOOGLE_API_KEY"):
+        os.environ["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
+
+
+_load_env_file()
 
 # Data files
 CHUNKS_PATH = ROOT / "data" / "processed" / "chunks_all.json"
