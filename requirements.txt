@@ -1,0 +1,5 @@
+streamlit==1.69.0
+sentence-transformers==6.3.0
+faiss-cpu==1.16.1
+numpy==2.4.6
+google-genai==3.9.0

@@ -42,6 +42,6 @@ NOT_FOUND_THRESHOLD = 0.735
 
 # Gemini (used in the answer step; the model name lives ONLY here)
 GEMINI_MODEL = "gemini-3.5-flash"
-GEMINI_FALLBACK_MODEL = "gemini-2.5-flash"  # verify this name before relying on it
+GEMINI_FALLBACK_MODEL = "gemini-3.6-flash"  # verify this name before relying on it
 GEMINI_RETRIES = 3
 GEMINI_RETRY_WAIT_SECONDS = 2.0
